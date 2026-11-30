@@ -717,3 +717,10 @@ body.sobre-hero .header .logo__claro { display: block; }
   .hero h1 { margin-bottom: 26px; }
   .hero__rolar { display: none; }
 }
+
+/* Legenda das fotos: "No corpo" (proporção real) e "Detalhe da peça" (foto limpa) */
+.galeria figure { position: relative; }
+.galeria figcaption {
+  position: absolute; left: 14px; bottom: 14px; padding: 7px 11px; background: rgba(247,244,239,.88);
+  font: 400 9.5px/1 var(--ui); letter-spacing: .22em; text-transform: uppercase; color: var(--texto); pointer-events: none;
+}

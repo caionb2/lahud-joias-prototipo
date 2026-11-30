@@ -21,6 +21,10 @@
   const catNome = slug => (CATS.find(c => c.slug === slug) || {}).nome || "";
   const nomeCompleto = p => p.nome + (p.variante ? " · " + p.variante : "");
   const wa = texto => `https://wa.me/${L.whatsapp}?text=${encodeURIComponent(texto)}`;
+  // Frete: grátis acima de L.freteGratisAcima (0 = sempre grátis). Abaixo, Correios com seguro.
+  const FG = L.freteGratisAcima || 0;
+  const fraseFrete = FG ? `frete grátis acima de ${brl0(FG)}` : "frete grátis para todo o Brasil";
+  const freteDe = total => (!FG || total >= FG) ? "Grátis" : "Correios com seguro";
 
   // Nome no estilo do catálogo: tipo em itálico + nome ("anel Marina")
   const TIPOS = ["anel", "corrente", "brinco", "argola", "bracelete", "pulseira", "colar", "pingente", "ear cuff"];
@@ -357,7 +361,7 @@
   function blocoServicos() {
     const itens = [
       ["Minha LAHUD", "Você traz a ideia, a história e a inspiração. Nós transformamos esse sentimento em uma joia única.", "#/personalizacao", "Como funciona"],
-      ["Facilidades", `${L.parcelas}x sem juros no cartão, ${L.descontoPix}% OFF no Pix, frete grátis para todo o Brasil e troca fácil.`, "#/atendimento", "Ver facilidades"],
+      ["Facilidades", `${L.parcelas}x sem juros no cartão, ${L.descontoPix}% OFF no Pix, ${fraseFrete} e troca fácil.`, "#/atendimento", "Ver facilidades"],
       ["Cuidados", "Como usar e guardar suas joias para que as marcas do tempo contem só a sua história.", "#/cuidados", "Ver cuidados"],
       ["Suporte vitalício", "Manutenção sempre disponível e atendimento exclusivo com nossas especialistas.", wa("Olá! Preciso de ajuda com a manutenção de uma joia LAHUD."), "Falar com a gente"]
     ];
@@ -385,7 +389,7 @@
           <div class="wrap manifesto revela">
             ${ESTRELA}
             <p>Cada peça é feita à mão, sob encomenda, em ouro 18k. Escolha <em>com brilhantes</em> ou lisa, e o tamanho.</p>
-            <div class="assinatura">Produção em até 20 dias úteis · frete grátis para todo o Brasil</div>
+            <div class="assinatura">Produção em até 20 dias úteis · ${fraseFrete}</div>
           </div>
         </section>
         <div class="wrap" id="listaColecao"></div>`;
@@ -499,7 +503,7 @@
         </nav>
         <div class="produto">
           <div class="galeria${p.fotos.length > 1 ? " galeria--2" : ""}">
-            ${p.fotos.map((f, i) => `<figure data-zoom="${f}"><img src="${f}" alt="${esc(nomeCompleto(p))}${i ? " em uso" : ""}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></figure>`).join("")}
+            ${p.fotos.map((f, i) => `<figure data-zoom="${f}"><img src="${f}" alt="${esc(nomeCompleto(p))}${/modelo/.test(f) ? " usada pela modelo" : ""}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}><figcaption>${/modelo/.test(f) ? "No corpo" : "Detalhe da peça"}</figcaption></figure>`).join("")}
           </div>
           <div class="produto__info">
             <p class="eyebrow">${col.nome} · ${catNome(p.categoria)}</p>
@@ -514,7 +518,7 @@
 
             <div class="mercado">
               ${enc
-                ? `<span>Produção em <strong>até 20 dias úteis</strong> após o pagamento</span><span class="economia">Frete grátis</span>`
+                ? `<span>Produção em <strong>até 20 dias úteis</strong> após o pagamento</span><span class="economia">${FG ? "Frete grátis acima de " + brl0(FG) : "Frete grátis"}</span>`
                 : p.mercado
                 ? `<span>Referência de mercado <s>${brl0(p.mercado)}</s></span><span class="economia">${economia}% abaixo</span>`
                 : `<span>Peça <strong>sem equivalente</strong> no mercado</span><span class="economia">Exclusiva</span>`}
@@ -532,18 +536,18 @@
 
             <div class="garantias">
               <div><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 4 3.4 7.4 8 8 4.6-.6 8-4 8-8V7l-8-4Z" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>Ouro 18k</div>
-              <div><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M6.5 18.5a1.5 1.5 0 1 0 0-.01M17.5 18.5a1.5 1.5 0 1 0 0-.01" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>Frete grátis</div>
+              <div><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M6.5 18.5a1.5 1.5 0 1 0 0-.01M17.5 18.5a1.5 1.5 0 1 0 0-.01" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>${FG && p.preco < FG ? "Envio com seguro" : "Frete grátis"}</div>
               <div><svg width="20" height="20" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5Z" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>Suporte vitalício</div>
             </div>
 
             <div class="acordeao">
-              <details open><summary>Detalhes da peça</summary><div class="conteudo"><ul>${p.detalhes.map(d => `<li>${esc(d)}</li>`).join("")}</ul></div></details>
+              <details open><summary>Detalhes da peça</summary><div class="conteudo"><ul>${p.detalhes.map(d => `<li>${esc(d)}</li>`).join("")}${p.medidas ? `<li>Medidas: ${esc(p.medidas)}</li>` : ""}${p.encomenda && !p.medidas ? "<li>Peso e medidas exatas de cada tamanho: informados no atendimento</li>" : ""}</ul></div></details>
               <details><summary>Sobre a coleção</summary><div class="conteudo"><p>${esc(col.texto.join(" "))}</p></div></details>
               ${p.categoria === "aneis" ? `<details><summary>Tamanho do aro</summary><div class="conteudo"><p>${enc ? "Cada anel é feito no seu aro." : "O aro informado é o tamanho atual da peça. Ajustes podem ser avaliados pela nossa ourives, sob consulta."} Não sabe sua medida? Chame no WhatsApp que te ensinamos a medir em casa.</p></div></details>` : ""}
               ${enc ? `<details><summary>Personalização</summary><div class="conteudo"><p>Quer outra tonalidade de ouro (champanhe, branco ou rosé), trocar a pedra ou ajustar espessura e largura? Fale com a gente: avaliamos cada pedido. <a class="link" href="#/personalizacao" style="font-size:10px">Minha LAHUD</a></p></div></details>` : ""}
               <details><summary>Cuidados</summary><div class="conteudo"><p>Guarde cada joia separada das demais, nunca solta na bolsa ou na gaveta. Retire para esportes de impacto, piscina e mar. <a class="link" href="#/cuidados" style="font-size:10px">Guia completo</a></p></div></details>
               <details><summary>Entrega, trocas e suporte</summary><div class="conteudo"><ul>
-                <li>Entrega segura e <strong>frete grátis para todo o Brasil</strong>, por nossa responsabilidade.</li>
+                <li>Entrega segura pelos Correios, com seguro e por nossa responsabilidade: <strong>${fraseFrete}</strong>.</li>
                 <li>Troca fácil, sem burocracia, em até 7 dias úteis após o recebimento.</li>
                 <li>Suporte vitalício para manutenção.</li>
                 <li>Enviada na embalagem LAHUD, com cartão escrito à mão.</li></ul></div></details>
@@ -790,7 +794,7 @@
       <div class="wrap facilidades">
         ${[
           ["Pagamento e descontos", `Pix, crédito, débito e transferência. ${L.parcelas}x sem juros no cartão e ${L.descontoPix}% OFF no Pix e na transferência.`],
-          ["Entrega segura e gratuita", "A responsabilidade da entrega é toda nossa, e o frete é grátis para todo o Brasil."],
+          [FG ? "Entrega segura" : "Entrega segura e gratuita", `A responsabilidade da entrega é toda nossa, pelos Correios e com seguro. ${FG ? "Frete grátis em compras acima de " + brl0(FG) + "." : "O frete é grátis para todo o Brasil."}`],
           ["Troca fácil", "Sem burocracia, em até 7 dias úteis após o recebimento do pedido (exceto peças personalizadas)."],
           ["Matéria-prima certificada", "Todas as joias são feitas em ouro 18k com matéria-prima certificada."],
           ["Suporte e manutenção", "Nosso suporte é vitalício e está sempre disponível para manutenções."],
@@ -809,7 +813,7 @@
           <details><summary>Quais as formas de pagamento?</summary><div class="conteudo">Pix, crédito, débito e transferência. Até ${L.parcelas}x sem juros no cartão, ou ${L.descontoPix}% de desconto no Pix e na transferência.</div></details>
           <details><summary>As peças Old But Gold são novas?</summary><div class="conteudo">São joias únicas, selecionadas uma a uma por sua beleza e permanência. Cada uma tem sua própria história, e a descrição de cada peça traz todos os detalhes. Na dúvida, fale com a gente.</div></details>
           <details><summary>Posso ajustar o tamanho de um anel?</summary><div class="conteudo">Sim, sob consulta. Avaliamos cada peça para garantir que o ajuste preserve o desenho original.</div></details>
-          <details><summary>Vocês enviam para todo o Brasil?</summary><div class="conteudo">Sim, com frete grátis e entrega segura por nossa responsabilidade. Peças produzidas à mão têm prazo de 20 dias úteis a partir do pagamento; projetos Minha LAHUD, até 30 dias corridos.</div></details>
+          <details><summary>Vocês enviam para todo o Brasil?</summary><div class="conteudo">Sim, pelos Correios, com seguro e por nossa responsabilidade. ${FG ? "O frete é grátis em compras acima de " + brl0(FG) + "; abaixo disso, o valor é calculado no atendimento." : "O frete é grátis."} Peças produzidas à mão têm prazo de 20 dias úteis a partir do pagamento; projetos Minha LAHUD, até 30 dias corridos.</div></details>
           <details><summary>Posso criar uma joia do zero?</summary><div class="conteudo">Pode! É o projeto <a class="link" href="#/personalizacao" style="font-size:10px">Minha LAHUD</a>: você traz a ideia e a história, e nós desenhamos a joia com você.</div></details>
         </div>
       </div></section>`;
@@ -847,7 +851,7 @@
     rodape.innerHTML = `
       <div class="resumo">
         <div><span>Subtotal</span><span>${brl(total)}</span></div>
-        <div><span>Entrega</span><span>Grátis</span></div>
+        <div><span>Entrega</span><span>${freteDe(total)}</span></div>${FG && total < FG ? `<div style="color:var(--suave);font-size:12.5px;justify-content:flex-end">Faltam ${brl(FG - total)} para o frete grátis</div>` : ""}
         <div class="total"><span>Total</span><span>${brl(total)}</span></div>
         <div style="color:var(--suave);font-size:13px;justify-content:flex-end">${parcela(total)}</div>
         <div style="color:var(--ouro);font-size:13px;justify-content:flex-end">ou ${brl(total * (1 - L.descontoPix / 100))} no Pix (${L.descontoPix}% OFF)</div>
