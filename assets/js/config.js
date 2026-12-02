@@ -20,6 +20,14 @@ window.LOJA = {
   descontoPix: 5,           // "5% OFF Pix e transferência" (destaque Facilidades)
   freteGratisAcima: 2000,   // frete grátis a partir deste valor (R$). 0 = frete sempre grátis. Valor sugerido pela Verônica: confirmar.
 
+  // Pagamento online (InfinitePay Checkout Integrado). Passo a passo em docs/INFINITEPAY.md.
+  // Só funciona com o site hospedado na Cloudflare Pages (pasta /functions). No GitHub Pages fica desligado.
+  pagamento: {
+    checkoutOnline: false,  // true = mostra "Pagar com cartão ou Pix" na sacola
+    infiniteTag: "",        // InfiniteTag da LAHUD, sem o "$" (não é segredo; a chave de API fica só na Cloudflare)
+    freteFixo: 0            // frete cobrado no checkout abaixo do frete grátis (R$). 0 = abaixo do limite, combina pelo WhatsApp
+  },
+
   // Faixa de anúncio no topo. Deixe "" para esconder.
   anuncio: "Best & Black November: joias em ouro 18k com até 15% OFF. Clientes VIP ganham mais 5%.",
 

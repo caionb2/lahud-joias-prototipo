@@ -724,3 +724,11 @@ body.sobre-hero .header .logo__claro { display: block; }
   position: absolute; left: 14px; bottom: 14px; padding: 7px 11px; background: rgba(247,244,239,.88);
   font: 400 9.5px/1 var(--ui); letter-spacing: .22em; text-transform: uppercase; color: var(--texto); pointer-events: none;
 }
+
+/* Pedido (volta do pagamento InfinitePay) */
+.pedido__topo .estrela { width: 26px; height: 26px; color: var(--ouro); display: block; margin: 0 auto 18px; }
+.pedido { max-width: 620px; padding-bottom: 120px; }
+.pedido__itens { list-style: none; margin: 0 0 36px; padding: 0; border-top: 1px solid var(--linha); }
+.pedido__itens li { display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--linha); font-size: 15px; }
+.pedido__itens small { display: block; color: var(--suave); font-size: 12.5px; margin-top: 4px; }
+.pedido__acoes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }

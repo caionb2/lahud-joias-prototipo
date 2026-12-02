@@ -24,7 +24,9 @@
   // Frete: grátis acima de L.freteGratisAcima (0 = sempre grátis). Abaixo, Correios com seguro.
   const FG = L.freteGratisAcima || 0;
   const fraseFrete = FG ? `frete grátis acima de ${brl0(FG)}` : "frete grátis para todo o Brasil";
-  const freteDe = total => (!FG || total >= FG) ? "Grátis" : "Correios com seguro";
+  const PG = L.pagamento || {};
+  const freteValor = total => (FG && total < FG && PG.freteFixo > 0) ? PG.freteFixo : 0;
+  const freteDe = total => (!FG || total >= FG) ? "Grátis" : (PG.freteFixo > 0 ? brl(PG.freteFixo) : "Correios com seguro");
 
   // Nome no estilo do catálogo: tipo em itálico + nome ("anel Marina")
   const TIPOS = ["anel", "corrente", "brinco", "argola", "bracelete", "pulseira", "colar", "pingente", "ear cuff"];
@@ -58,12 +60,14 @@
   let sacola = armazenamento.ler("lahud_sacola", []).filter(k => itemDaChave(k));
   let favoritos = armazenamento.ler("lahud_desejos", []).filter(id => porId(id));
   let embrulho = armazenamento.ler("lahud_presente", { ativo: false, mensagem: "" });
+  let cliente = armazenamento.ler("lahud_cliente", { nome: "", telefone: "", email: "" });
 
   // --------------------------------------------------------------- estado
   function salvar() {
     armazenamento.gravar("lahud_sacola", sacola);
     armazenamento.gravar("lahud_desejos", favoritos);
     armazenamento.gravar("lahud_presente", embrulho);
+    armazenamento.gravar("lahud_cliente", cliente);
     badges();
   }
   function badges() {
@@ -702,14 +706,18 @@
       eyebrow: "Informações legais", titulo: "Política de <em>privacidade</em>",
       corpo: `<p class="rascunho">Rascunho para revisão jurídica (Lei Geral de Proteção de Dados, Lei 13.709/2018). Completar com razão social, CNPJ e e-mail do responsável.</p>
         <h2>Resumo</h2>
-        <p>Este site não tem cadastro, login, formulário enviado a servidor, ferramentas de análise ou anúncios. Nós não coletamos nem armazenamos dados pessoais por meio dele.</p>
+        <p>${PG.checkoutOnline
+          ? "Este site não tem cadastro, login, ferramentas de análise ou anúncios. Os únicos dados pessoais que passam por ele são os que você informa para pagar um pedido (veja “Pagamento online”)."
+          : "Este site não tem cadastro, login, formulário enviado a servidor, ferramentas de análise ou anúncios. Nós não coletamos nem armazenamos dados pessoais por meio dele."}</p>
         <h2>O que fica no seu navegador</h2>
         <ul>
           <li>Sacola, lista de desejos, mensagem de presente e suas preferências de acessibilidade ficam salvas apenas no seu aparelho (armazenamento local do navegador).</li>
           <li>Nós não temos acesso a essas informações. Você pode apagá-las a qualquer momento limpando os dados do site no navegador.</li>
         </ul>
         <h2>Pedidos pelo WhatsApp</h2>
-        <p>Ao finalizar um pedido, você é levado ao WhatsApp com a mensagem pronta. A partir daí, os dados que você nos enviar (nome, telefone, endereço de entrega e dados para emissão de nota) são usados apenas para atender, concluir o pedido, entregar e prestar o suporte das joias. A conversa também segue a política de privacidade do WhatsApp.</p>
+        <p>Ao finalizar um pedido, você é levado ao WhatsApp com a mensagem pronta. A partir daí, os dados que você nos enviar (nome, telefone, endereço de entrega e dados para emissão de nota) são usados apenas para atender, concluir o pedido, entregar e prestar o suporte das joias. A conversa também segue a política de privacidade do WhatsApp.</p>${PG.checkoutOnline ? `
+        <h2>Pagamento online</h2>
+        <p>Ao tocar em “Pagar com cartão ou Pix”, as peças da sacola e os dados que você preencher (nome, WhatsApp e e-mail) são enviados à InfinitePay, que processa o pagamento e recebe o endereço de entrega na própria página dela. Nós não vemos nem guardamos dados do seu cartão. Usamos as informações do pedido apenas para produzir, emitir a nota fiscal, entregar e prestar suporte, conforme a política de privacidade da InfinitePay e a LGPD.</p>` : ""}
         <h2>Serviços de terceiros</h2>
         <p>As fontes tipográficas são carregadas do Google Fonts, que recebe dados técnicos de acesso (como o endereço IP), conforme a política do Google. Os links para Instagram e WhatsApp levam a serviços com políticas próprias.</p>
         <h2>Seus direitos</h2>
@@ -847,18 +855,27 @@
         <label class="presente"><input type="checkbox" id="chkPresente" ${embrulho.ativo ? "checked" : ""}> <span>É para presente<br><small style="color:var(--suave)">Toda joia vai na embalagem LAHUD. Escreva a mensagem e ela vai no cartão.</small></span></label>
         <label class="campo" id="campoMsg" ${embrulho.ativo ? "" : "hidden"}><span>Mensagem do cartão</span><textarea id="msgPresente" rows="2" maxlength="200" placeholder="Escreva sua mensagem">${esc(embrulho.mensagem)}</textarea></label>
       </div>`;
-    const total = itens.reduce((s, it) => s + it.preco, 0);
+    const subtotal = itens.reduce((s, it) => s + it.preco, 0);
+    const total = subtotal + freteValor(subtotal);
+    const online = !!PG.checkoutOnline && (!FG || subtotal >= FG || PG.freteFixo > 0);
     rodape.innerHTML = `
       <div class="resumo">
-        <div><span>Subtotal</span><span>${brl(total)}</span></div>
-        <div><span>Entrega</span><span>${freteDe(total)}</span></div>${FG && total < FG ? `<div style="color:var(--suave);font-size:12.5px;justify-content:flex-end">Faltam ${brl(FG - total)} para o frete grátis</div>` : ""}
+        <div><span>Subtotal</span><span>${brl(subtotal)}</span></div>
+        <div><span>Entrega</span><span>${freteDe(subtotal)}</span></div>${FG && subtotal < FG ? `<div style="color:var(--suave);font-size:12.5px;justify-content:flex-end">Faltam ${brl(FG - subtotal)} para o frete grátis</div>` : ""}
         <div class="total"><span>Total</span><span>${brl(total)}</span></div>
         <div style="color:var(--suave);font-size:13px;justify-content:flex-end">${parcela(total)}</div>
         <div style="color:var(--ouro);font-size:13px;justify-content:flex-end">ou ${brl(total * (1 - L.descontoPix / 100))} no Pix (${L.descontoPix}% OFF)</div>
       </div>
-      <label class="campo"><span>Seu nome</span><input id="nomeCliente" autocomplete="name" placeholder="Como podemos te chamar?"></label>
+      <label class="campo"><span>Seu nome</span><input id="nomeCliente" autocomplete="name" placeholder="Como podemos te chamar?" value="${esc(cliente.nome)}"></label>
+      ${online ? `
+      <label class="campo"><span>WhatsApp</span><input id="foneCliente" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 99999-9999" value="${esc(cliente.telefone)}"></label>
+      <label class="campo"><span>E-mail</span><input id="emailCliente" type="email" autocomplete="email" placeholder="para receber o comprovante" value="${esc(cliente.email)}"></label>
+      <button class="btn btn--bloco" id="btnPagar" type="button">Pagar com cartão ou Pix</button>
+      <a class="btn btn--claro btn--bloco" id="btnFinalizar" target="_blank" rel="noopener" href="#" style="margin-top:10px">Prefiro finalizar pelo WhatsApp</a>
+      <p class="nota">Pagamento seguro pela InfinitePay: até ${L.parcelas}x sem juros ou ${L.descontoPix}% OFF no Pix. O endereço de entrega é informado no pagamento.${temEncomenda ? " Peças Maria &amp; Luzia são produzidas após o pagamento, em até 20 dias úteis." : ""}</p>`
+      : `
       <a class="btn btn--bloco" id="btnFinalizar" target="_blank" rel="noopener" href="#">Finalizar pelo WhatsApp</a>
-      <p class="nota">${temEncomenda ? "Peças Maria &amp; Luzia são produzidas após o pagamento, em até 20 dias úteis. " : ""}A disponibilidade é confirmada pela nossa equipe antes do pagamento.</p>`;
+      <p class="nota">${temEncomenda ? "Peças Maria &amp; Luzia são produzidas após o pagamento, em até 20 dias úteis. " : ""}${PG.checkoutOnline && FG && subtotal < FG ? "Abaixo de " + brl0(FG) + ", o frete é combinado pelo WhatsApp. " : ""}A disponibilidade é confirmada pela nossa equipe antes do pagamento.</p>`}`;
     const atualizarLink = () => {
       const nome = ($("#nomeCliente") || {}).value || "";
       const linhas = itens.map(it => `• ${nomeCompleto(it.p)}${it.p.precos ? " (Maria & Luzia)" : " (Old But Gold)"}: ${it.desc}: ${brl(it.preco)}`);
@@ -872,12 +889,94 @@
       $("#btnFinalizar").href = wa(txt);
     };
     atualizarLink();
-    $("#nomeCliente").addEventListener("input", atualizarLink);
+    $("#nomeCliente").addEventListener("input", e => { cliente.nome = e.target.value; salvar(); atualizarLink(); });
+    if (online) {
+      $("#foneCliente").addEventListener("input", e => { cliente.telefone = e.target.value; salvar(); });
+      $("#emailCliente").addEventListener("input", e => { cliente.email = e.target.value; salvar(); });
+      $("#btnPagar").addEventListener("click", () => pagar(itens, total));
+    }
     $("#chkPresente").addEventListener("change", e => { embrulho.ativo = e.target.checked; $("#campoMsg").hidden = !e.target.checked; salvar(); atualizarLink(); });
     $("#msgPresente").addEventListener("input", e => { embrulho.mensagem = e.target.value; salvar(); atualizarLink(); });
   }
+  // --------------------------------------------------------------- pagamento online (InfinitePay)
+  // O servidor (/api/checkout) recalcula os preços pelo catálogo e devolve o link de pagamento.
+  async function pagar(itens, total) {
+    const b = $("#btnPagar");
+    b.disabled = true; b.textContent = "Abrindo o pagamento…";
+    try {
+      const r = await fetch("api/checkout", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itens: itens.map(it => it.k), cliente, presente: embrulho })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.url) throw new Error(d.erro || "Pagamento online indisponível agora. Finalize pelo WhatsApp.");
+      armazenamento.gravar("lahud_pedido", {
+        pedido: d.pedido, total, em: Date.now(), presente: embrulho.ativo ? (embrulho.mensagem || "sim") : "",
+        itens: itens.map(it => ({ k: it.k, nome: nomeCompleto(it.p), desc: it.desc, preco: it.preco }))
+      });
+      location.href = d.url;
+    } catch (e) {
+      b.disabled = false; b.textContent = "Pagar com cartão ou Pix";
+      aviso(e.message && e.message !== "Failed to fetch" ? e.message : "Pagamento online indisponível agora. Finalize pelo WhatsApp.");
+    }
+  }
+
+  // Volta do checkout: a InfinitePay manda order_nsu, transaction_nsu, slug, capture_method e receipt_url na URL.
+  let retorno = null;
+  function lerRetorno() {
+    const q = new URLSearchParams(location.search);
+    if (!q.get("order_nsu")) return;
+    retorno = {
+      pedido: q.get("order_nsu"), transacao: q.get("transaction_nsu") || "", slug: q.get("slug") || "",
+      metodo: q.get("capture_method") || "", recibo: q.get("receipt_url") || ""
+    };
+    history.replaceState(null, "", location.pathname + "#/pedido");
+  }
+
+  async function paginaPedido() {
+    document.title = "Pedido | LAHUD";
+    const salvo = armazenamento.ler("lahud_pedido", null);
+    const r = retorno || (salvo && { pedido: salvo.pedido });
+    if (!r || !r.pedido) { location.hash = "#/"; return; }
+    const topo = (titulo, texto) => `<section class="pagina-topo wrap pedido__topo">${ESTRELA}<p class="eyebrow">Pedido ${esc(r.pedido)}</p><h1>${titulo}</h1><p>${texto}</p></section>`;
+    main.innerHTML = topo("Confirmando seu <em>pagamento</em>", "Só um instante.");
+    let st = { pago: false };
+    if (r.transacao && r.slug) {
+      try {
+        const resp = await fetch("api/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pedido: r.pedido, transacao: r.transacao, slug: r.slug }) });
+        st = await resp.json();
+      } catch { st = { pago: false }; }
+    }
+    const meu = salvo && salvo.pedido === r.pedido ? salvo : null;
+    const resumo = meu ? meu.itens.map(i => `• ${i.nome}: ${i.desc}`).join("\n") : "";
+    const msg = `Olá, LAHUD! ${cliente.nome ? "Sou " + cliente.nome.trim() + ". " : ""}${st.pago ? "Acabei de pagar" : "Fiz"} o pedido ${r.pedido} pelo site.${resumo ? "\n\n" + resumo : ""}${meu && meu.presente ? `\n\n🎁 É para presente.${meu.presente !== "sim" ? ' Cartão: "' + meu.presente + '"' : ""}` : ""}`;
+    const lista = meu ? `<ul class="pedido__itens">${meu.itens.map(i => `<li><span>${esc(i.nome)}<small>${esc(i.desc)}</small></span><span>${brl(i.preco)}</span></li>`).join("")}</ul>` : "";
+    if (st.pago) {
+      if (meu) { sacola = sacola.filter(k => !meu.itens.some(i => i.k === k)); embrulho = { ativo: false, mensagem: "" }; salvar(); }
+      const como = st.metodo === "pix" ? "no Pix" : st.parcelas > 1 ? `em ${st.parcelas}x no cartão` : "no cartão";
+      main.innerHTML = topo("Obrigada pela <em>confiança</em>",
+        `Recebemos seu pagamento ${como}. Nossa equipe vai falar com você pelo WhatsApp para acompanhar a produção e o envio.`) + `
+        <div class="wrap pedido">${lista}
+          <div class="pedido__acoes">
+            <a class="btn" target="_blank" rel="noopener" href="${wa(msg)}">Falar com a LAHUD</a>
+            ${/^https:\/\//.test(r.recibo || "") ? `<a class="btn btn--claro" target="_blank" rel="noopener" href="${esc(r.recibo)}">Ver comprovante</a>` : ""}
+          </div>
+        </div>`;
+    } else {
+      main.innerHTML = topo("Pagamento <em>em análise</em>",
+        "Ainda não recebemos a confirmação deste pagamento. Se você acabou de pagar, pode levar alguns instantes.") + `
+        <div class="wrap pedido">${lista}
+          <div class="pedido__acoes">
+            <button class="btn" type="button" data-reconferir>Conferir de novo</button>
+            <a class="btn btn--claro" target="_blank" rel="noopener" href="${wa(msg)}">Falar com a LAHUD</a>
+          </div>
+        </div>`;
+    }
+  }
+
   let focoAntes;
   function abrirSacola() {
+
     focoAntes = document.activeElement;
     renderSacola(); $("#drawer").hidden = false; document.body.style.overflow = "hidden";
     setTimeout(() => $("#drawer [data-fechar-drawer].icon-btn").focus(), 50);
@@ -982,6 +1081,7 @@
     else if (r === "joias") paginaJoias(a);
     else if (r === "joia") paginaProduto(a);
     else if (r === "favoritos") paginaFavoritos();
+    else if (r === "pedido") paginaPedido();
     else if (r === "busca") paginaBusca(h.slice(6));
     else if (r in TEXTOS) paginaTexto(r);
     else pagina404();
@@ -994,12 +1094,13 @@
   // --------------------------------------------------------------- eventos
   function iniciar() {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    montarFixos(); badges(); roteador(); bannerCookies();
+    lerRetorno(); montarFixos(); badges(); roteador(); bannerCookies();
     window.addEventListener("hashchange", () => { fecharMenu(); roteador(); });
     window.addEventListener("scroll", headerHero, { passive: true });
 
     document.addEventListener("click", e => {
-      if (e.target.closest("[data-limpar-dados]")) { ["lahud_sacola","lahud_desejos","lahud_presente","lahud_a11y","lahud_cookies"].forEach(k => { try { localStorage.removeItem(k); } catch {} }); sacola = []; favoritos = []; embrulho = { ativo: false, mensagem: "" }; badges(); aplicarPrefs(); aviso("Dados deste site apagados"); return; }
+      if (e.target.closest("[data-limpar-dados]")) { ["lahud_sacola","lahud_desejos","lahud_presente","lahud_a11y","lahud_cookies","lahud_cliente","lahud_pedido"].forEach(k => { try { localStorage.removeItem(k); } catch {} }); sacola = []; favoritos = []; embrulho = { ativo: false, mensagem: "" }; cliente = { nome: "", telefone: "", email: "" }; badges(); aplicarPrefs(); aviso("Dados deste site apagados"); return; }
+      if (e.target.closest("[data-reconferir]")) { paginaPedido(); return; }
       if (e.target.closest("[data-fechar-filme]")) { fecharFilme(); return; }
       if (e.target.closest("[data-filme]")) { abrirFilme(); return; }
       const pref = e.target.closest("[data-pref]");
